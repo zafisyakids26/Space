@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zafisya Kids - Pengembaraan Gambar Penuh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+        :root {
+            --pastel-purple: #D4C4FB;
+            --pastel-blue: #BBE1FA;
+            --pastel-yellow: #FFF1A0;
+            --pastel-green: #C8E6C9;
+            --pastel-pink: #FFD1DC;
+            --dark-text: #4A4A4A;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, var(--pastel-blue), var(--pastel-purple));
+            color: var(--dark-text);
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0px rgba(0,0,0,0.15);
+            position: relative;
+            transform: translateY(0);
+        }
+        .btn-3d:active {
+            box-shadow: 0 2px 0px rgba(0,0,0,0.15);
+            transform: translateY(4px);
+        }
+
+        .btn-primary { background: linear-gradient(180deg, #FFB74D, #FF9800); color: white; border: 2px solid #F57C00; }
+        .btn-secondary { background: linear-gradient(180deg, #64B5F6, #2196F3); color: white; border: 2px solid #1976D2; }
+        .btn-danger { background: linear-gradient(180deg, #E57373, #F44336); color: white; border: 2px solid #D32F2F; }
+        .btn-option { background: white; border: 3px solid var(--pastel-blue); color: var(--dark-text); box-shadow: 0 4px 0px var(--pastel-blue); }
+        .btn-option:active { box-shadow: 0 1px 0px var(--pastel-blue); transform: translateY(3px); }
+        
+        .btn-option.correct { border-color: #4CAF50 !important; box-shadow: 0 4px 0px #4CAF50 !important; background-color: #E8F5E9 !important; color: #2E7D32 !important; }
+        .btn-option.wrong { border-color: #F44336 !important; box-shadow: 0 4px 0px #F44336 !important; background-color: #FFEBEE !important; color: #C62828 !important; }
+
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-8px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .animate-pop { animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+
+        .screen { display: none; height: 100%; flex-direction: column; }
+        .screen.active { display: flex; }
+        
+        .heart { font-size: 1.4rem; transition: all 0.3s; }
+        .heart.lost { filter: grayscale(100%); opacity: 0.3; transform: scale(0.8); }
+
+        .tile {
+            background: white; border: 2px solid #ccc; border-bottom-width: 5px;
+            border-radius: 0.75rem; padding: 0.5rem 0.8rem; font-weight: bold;
+            font-size: 1.1rem; cursor: pointer;
+        }
+
+        .world-card {
+            background: white; border-radius: 1.5rem; overflow: hidden;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1); position: relative;
+        }
+        .world-card.locked::after {
+            content: '🔒'; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center;
+            font-size: 3.5rem; backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex justify-center items-center p-0 sm:p-2 bg-[radial-gradient(#fff_2px,transparent_2px)] [background-size:16px_16px] overflow-hidden">
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="app" class="w-full h-full sm:h-[94vh] sm:max-h-[850px] max-w-md bg-white/70 backdrop-blur-md sm:rounded-3xl shadow-2xl relative sm:border-4 border-white/80 flex flex-col overflow-hidden">
+        
+        <!-- MENU UTAMA -->
+        <div id="screen-menu" class="screen active p-6 text-center animate-pop overflow-y-auto justify-between">
+            <div class="mt-6">
+                <div class="text-6xl mb-2 animate-float">🦉✨</div>
+                <h1 class="text-3xl font-black text-purple-600 drop-shadow-sm leading-tight">
+                    Zafisya Kids
+                    <span class="block text-xl text-blue-600 mt-1">Pengembaraan 50 Level</span>
+                </h1>
+            </div>
+            
+            <div class="bg-indigo-50 p-4 rounded-2xl border-2 border-indigo-100 my-4 text-left">
+                <p class="text-xs font-bold text-indigo-800">🌟 Pilih 5 Dunia Permainan Bergambar:</p>
+                <div class="grid grid-cols-5 gap-1 mt-2 text-center text-2xl">
+                    <span>🌳</span><span>🏡</span><span>🏖️</span><span>🚀</span><span>🏰</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3 mb-4">
+                <button onclick="nav('worlds')" class="btn-3d btn-primary py-4 rounded-2xl text-xl font-bold">▶️ Pilih Dunia</button>
+                <button onclick="nav('badges')" class="btn-3d btn-secondary py-3 rounded-2xl text-lg font-bold">🏆 Koleksi Lencana</button>
+                <div class="flex gap-3">
+                    <button onclick="nav('highscore')" class="btn-3d btn-option flex-1 py-3 rounded-xl font-bold">⭐ Skor</button>
+                    <button onclick="nav('settings')" class="btn-3d btn-option flex-1 py-3 rounded-xl font-bold">⚙️ Tetapan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PILIH DUNIA -->
+        <div id="screen-worlds" class="screen bg-gradient-to-b from-blue-50 to-purple-50">
+            <div class="flex justify-between items-center p-4">
+                <button onclick="nav('menu')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">🏠</button>
+                <div class="bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full font-bold text-sm shadow-sm border border-yellow-500">
+                    🪙 <span id="ui-coins">0</span>
+                </div>
+            </div>
+            <h2 class="text-2xl font-black text-center text-indigo-600 mb-3">Pilih Dunia (50 Level)</h2>
+            <div class="flex-1 overflow-y-auto px-4 pb-6 space-y-4" id="world-list"></div>
+        </div>
+
+        <!-- PILIH LEVEL -->
+        <div id="screen-levels" class="screen bg-gradient-to-b from-green-50 to-blue-50">
+            <div class="flex justify-between items-center p-4">
+                <div class="flex gap-2">
+                    <button onclick="nav('worlds')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">⬅️</button>
+                    <button onclick="nav('menu')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">🏠</button>
+                </div>
+                <h2 id="level-world-title" class="text-lg font-black text-indigo-600">Dunia</h2>
+                <div class="w-10"></div>
+            </div>
+            <div class="flex-1 flex flex-col justify-center px-4 pb-6 overflow-y-auto">
+                <div class="bg-white p-5 rounded-3xl shadow-md border-2 border-white">
+                    <div class="grid grid-cols-5 gap-2" id="level-grid"></div>
+                </div>
+                <div class="mt-4 text-center text-xs font-bold text-gray-500 bg-white/60 py-2 rounded-xl">
+                    🎁 Peti hadiah setiap 5 level!
+                </div>
+            </div>
+        </div>
+
+        <!-- SKRIN PERMAINAN UTAMA -->
+        <div id="screen-game" class="screen bg-white">
+            <div class="bg-indigo-500 text-white p-3 rounded-b-2xl shadow-sm flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <button onclick="nav('menu')" class="bg-indigo-700 hover:bg-indigo-600 text-white w-9 h-9 rounded-full font-bold text-sm flex items-center justify-center shadow-sm">🏠</button>
+                    <div class="flex space-x-1" id="game-lives">
+                        <span class="heart" id="heart-1">❤️</span>
+                        <span class="heart" id="heart-2">❤️</span>
+                        <span class="heart" id="heart-3">❤️</span>
+                    </div>
+                </div>
+                <div class="font-bold text-xs bg-indigo-700 px-3 py-1 rounded-full">
+                    Level <span id="game-level-display">1-1</span>
+                </div>
+                <div class="font-bold text-yellow-300 text-xs">
+                    ⏱️ <span id="game-timer">00:00</span>
+                </div>
+            </div>
+            
+            <div class="w-full bg-gray-100 h-1.5">
+                <div id="game-progress" class="bg-green-400 h-1.5 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 flex flex-col justify-between" id="game-container">
+                <div class="text-center">
+                    <span class="bg-purple-100 text-purple-700 px-3 py-0.5 rounded-full text-xs font-bold uppercase" id="question-type-badge">Mod Gambar</span>
+                    <h3 class="text-lg font-bold text-gray-800 mt-2" id="question-text">Soalan?</h3>
+                </div>
+
+                <!-- Konten Dinamik Gambar / Pilihan -->
+                <div id="question-content" class="flex-1 flex flex-col justify-center items-center w-full my-2"></div>
+
+                <div class="flex items-center bg-blue-50 border border-blue-100 p-2.5 rounded-2xl">
+                    <div class="text-3xl">🦉</div>
+                    <div class="ml-2 text-xs font-semibold text-blue-800" id="owl-hint">Pilih jawapan yang betul berdasarkan gambar!</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAMAT LEVEL -->
+        <div id="screen-endlevel" class="screen p-6 flex-col justify-center items-center bg-gradient-to-b from-yellow-50 to-orange-100 text-center overflow-y-auto">
+            <h2 id="end-status-title" class="text-3xl font-black text-orange-500 mb-4 animate-pop">Tahniah!</h2>
+            <div class="flex justify-center gap-2 mb-4" id="end-stars">
+                <span class="text-5xl filter grayscale opacity-30" id="star-1">⭐</span>
+                <span class="text-5xl filter grayscale opacity-30" id="star-2">⭐</span>
+                <span class="text-5xl filter grayscale opacity-30" id="star-3">⭐</span>
+            </div>
+            
+            <div class="bg-white p-4 rounded-2xl shadow-sm w-full mb-4 border-2 border-white text-sm">
+                <div class="flex justify-between py-1 border-b font-bold text-gray-700"><span>Markah:</span><span id="end-score" class="text-blue-600">0</span></div>
+                <div class="flex justify-between py-1 font-bold text-gray-700"><span>Ganjaran:</span><span class="text-yellow-500">+<span id="end-coins">0</span> 🪙</span></div>
+            </div>
+            
+            <div id="gift-box-alert" class="hidden mb-4 text-xs bg-pink-100 text-pink-700 px-3 py-1.5 rounded-full font-bold">🎁 Peti Hadiah +50 🪙!</div>
+            <div id="badge-alert" class="hidden mb-4 text-xs bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-full font-bold">🏆 Lencana Dunia Dibuka!</div>
+
+            <div class="flex gap-2 w-full mt-auto">
+                <button onclick="nav('menu')" class="btn-3d btn-option flex-1 py-3 rounded-xl font-bold">🏠 Menu Utama</button>
+                <button id="btn-next-level" class="btn-3d btn-primary flex-[2] py-3 rounded-xl font-bold">Seterusnya ➡️</button>
+            </div>
+        </div>
+
+        <!-- LENCANA -->
+        <div id="screen-badges" class="screen bg-purple-50">
+            <div class="flex justify-between items-center p-4">
+                <button onclick="nav('menu')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">🏠</button>
+                <h2 class="text-xl font-black text-purple-600">Koleksi Lencana</h2>
+                <div class="w-10"></div>
+            </div>
+            <div class="bg-white rounded-t-3xl p-6 shadow-inner flex-1 overflow-y-auto">
+                <div class="grid grid-cols-2 gap-3" id="badge-container"></div>
+            </div>
+        </div>
+
+        <!-- SKOR -->
+        <div id="screen-highscore" class="screen bg-blue-50">
+             <div class="flex justify-between items-center p-4">
+                <button onclick="nav('menu')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">🏠</button>
+                <h2 class="text-xl font-black text-blue-600">Skor & Profil</h2>
+                <div class="w-10"></div>
+            </div>
+            <div class="bg-white rounded-t-3xl p-6 shadow-inner flex-1 flex flex-col items-center">
+                <div class="text-5xl mb-2 mt-4">👑</div>
+                <h3 class="text-sm font-bold text-gray-500">Skor Tertinggi</h3>
+                <div class="text-4xl font-black text-yellow-500 mb-6" id="profile-highscore">0</div>
+                <button onclick="resetData()" class="btn-3d btn-danger px-4 py-2 rounded-xl font-bold text-sm mt-auto w-full">Padam Data</button>
+            </div>
+        </div>
+        
+        <!-- TETAPAN -->
+        <div id="screen-settings" class="screen bg-pink-50">
+            <div class="flex justify-between items-center p-4">
+               <button onclick="nav('menu')" class="btn-3d btn-option w-10 h-10 rounded-full font-bold text-lg flex items-center justify-center">🏠</button>
+               <h2 class="text-xl font-black text-pink-600">Tetapan</h2>
+               <div class="w-10"></div>
+           </div>
+           <div class="bg-white rounded-t-3xl p-6 shadow-inner flex-1">
+               <h3 class="font-bold text-sm text-gray-700 mb-3">Tahap Kesukaran</h3>
+               <div class="flex flex-col gap-3">
+                   <button onclick="setDifficulty('Mudah')" id="diff-mudah" class="btn-3d btn-option py-3 rounded-xl font-bold text-sm text-green-600">Mudah (30 Saat)</button>
+                   <button onclick="setDifficulty('Sederhana')" id="diff-sederhana" class="btn-3d btn-option py-3 rounded-xl font-bold text-sm text-blue-600">Sederhana (20 Saat)</button>
+                   <button onclick="setDifficulty('Sukar')" id="diff-sukar" class="btn-3d btn-option py-3 rounded-xl font-bold text-sm text-red-600">Sukar (10 Saat)</button>
+               </div>
+           </div>
+       </div>
+
+       <!-- MAKLUM BALAS MODAL -->
+       <div id="feedback-overlay" class="absolute inset-0 z-50 hidden flex-col justify-center items-center p-6 bg-black/40 backdrop-blur-xs">
+           <div id="feedback-box" class="bg-white p-6 rounded-3xl shadow-2xl text-center max-w-xs w-full transform scale-0 transition-transform">
+               <div id="feedback-icon" class="text-6xl mb-2">🌟</div>
+               <h2 id="feedback-title" class="text-2xl font-black mb-1">Hebat!</h2>
+               <p id="feedback-msg" class="text-gray-600 font-bold mb-4 text-sm">Betul.</p>
+               <button id="feedback-btn" class="btn-3d btn-primary w-full py-2.5 rounded-xl font-bold text-base">Seterusnya ➡️</button>
+           </div>
+       </div>
+
+    </div>
+
+    <script>
+        const WORLDS = [
+            { id: 1, name: "Dunia Hutan", topic: "Kenal Objek & Gambar", icon: "🌳", color: "from-green-400 to-green-600", badge: "🌲" },
+            { id: 2, name: "Dunia Kampung", topic: "Susun Ayat Bergambar", icon: "🏡", color: "from-yellow-400 to-orange-500", badge: "🏠" },
+            { id: 3, name: "Dunia Pantai", topic: "Ejaan Kata Bergambar", icon: "🏖️", color: "from-blue-300 to-blue-500", badge: "🐚" },
+            { id: 4, name: "Dunia Angkasa", topic: "Tatabahasa & Visual", icon: "🚀", color: "from-purple-500 to-indigo-700", badge: "⭐" },
+            { id: 5, name: "Dunia Istana", topic: "Cabaran Mega Gambar", icon: "🏰", color: "from-pink-400 to-red-500", badge: "👑" }
+        ];
+
+        const IMAGE_BANK = [
+            { w: "Kucing", e: "🐈" }, { w: "Anjing", e: "🐕" }, { w: "Burung", e: "🐦" }, { w: "Ikan", e: "🐟" },
+            { w: "Gajah", e: "🐘" }, { w: "Pokok", e: "🌳" }, { w: "Bunga", e: "🌸" }, { w: "Epal", e: "🍎" },
+            { w: "Pisang", e: "🍌" }, { w: "Oren", e: "🍊" }, { w: "Rumah", e: "🏠" }, { w: "Kereta", e: "🚗" },
+            { w: "Buku", e: "📖" }, { w: "Pensel", e: "✏️" }, { w: "Kasut", e: "👞" }, { w: "Baju", e: "👕" },
+            { w: "Ayam", e: "🐔" }, { w: "Lembu", e: "🐄" }, { w: "Awan", e: "☁️" }, { w: "Matahari", e: "☀️" },
+            { w: "Bulan", e: "🌙" }, { w: "Bintang", e: "⭐" }, { w: "Laut", e: "🌊" }, { w: "Basikal", e: "🚲" }
+        ];
+
+        let STATE = {
+            coins: 0, highestScore: 0, unlockedWorlds: 1,
+            unlockedLevels: { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 },
+            stars: {}, badges: [], difficulty: 'Sederhana'
+        };
+
+        let currentWorld = 1, currentLevel = 1, gameQuestions = [], currentQIndex = 0;
+        let score = 0, correctCount = 0, timeSeconds = 0, timerInterval, lives = 3;
+
+        const STORAGE_KEY = "ZafisyaKids_Full_v1";
+        function saveData() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); } catch(e){} updateUI(); }
+        function loadData() {
+            try { const data = localStorage.getItem(STORAGE_KEY); if (data) STATE = { ...STATE, ...JSON.parse(data) }; } catch(e){}
+            updateUI(); updateSettingsUI();
+        }
+        function resetData() {
+            if(confirm("Padam semua rekod permainan?")) { try { localStorage.removeItem(STORAGE_KEY); } catch(e){} location.reload(); }
+        }
+
+        function nav(screenId) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(`screen-${screenId}`).classList.add('active');
+            if (screenId === 'worlds') renderWorlds();
+            if (screenId === 'badges') renderBadges();
+            if (screenId === 'highscore') {
+                document.getElementById('profile-highscore').innerText = STATE.highestScore;
+            }
+        }
+
+        function updateUI() { document.getElementById('ui-coins').innerText = STATE.coins; }
+
+        function renderWorlds() {
+            const container = document.getElementById('world-list');
+            container.innerHTML = '';
+            WORLDS.forEach(w => {
+                const isLocked = w.id > STATE.unlockedWorlds;
+                let totalStars = 0; for(let i=1; i<=10; i++) totalStars += STATE.stars[`w${w.id}-l${i}`] || 0;
+                const div = document.createElement('div');
+                div.className = `world-card ${isLocked ? 'locked' : ''} bg-gradient-to-br ${w.color} text-white p-4 cursor-pointer flex items-center border-2 border-white`;
+                div.onclick = () => { if(!isLocked) { currentWorld = w.id; renderLevels(); nav('levels'); } };
+                div.innerHTML = `
+                    <div class="text-4xl mr-3">${w.icon}</div>
+                    <div class="flex-1">
+                        <h3 class="text-lg font-black">${w.name}</h3>
+                        <p class="font-bold opacity-90 text-xs">${w.topic}</p>
+                        <div class="mt-1.5 bg-black/20 rounded-full h-1.5 w-full">
+                            <div class="bg-yellow-400 h-1.5 rounded-full" style="width: ${(totalStars/30)*100}%"></div>
+                        </div>
+                    </div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function renderLevels() {
+            const world = WORLDS.find(w => w.id === currentWorld);
+            document.getElementById('level-world-title').innerText = world.name;
+            const container = document.getElementById('level-grid');
+            container.innerHTML = '';
+            const maxUnlocked = STATE.unlockedLevels[currentWorld] || 1;
+
+            for(let i = 1; i <= 10; i++) {
+                const isLocked = i > maxUnlocked;
+                const stars = STATE.stars[`w${currentWorld}-l${i}`] || 0;
+                const btn = document.createElement('button');
+                btn.className = `btn-3d w-full aspect-square rounded-xl flex flex-col items-center justify-center font-black text-base 
+                    ${isLocked ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white border border-indigo-200 text-indigo-700'}`;
+                if(!isLocked) btn.onclick = () => startGame(i);
+                
+                let starsHtml = `<div class="text-[0.55rem] tracking-tighter">`;
+                for(let s=0; s<3; s++) starsHtml += `<span class="${s < stars ? 'text-yellow-400' : 'text-gray-300'}">⭐</span>`;
+                starsHtml += `</div>`;
+                btn.innerHTML = `<span>${isLocked ? '🔒' : i}</span>${!isLocked ? starsHtml : ''}`;
+                container.appendChild(btn);
+            }
+        }
+
+        function renderBadges() {
+            const container = document.getElementById('badge-container');
+            container.innerHTML = '';
+            WORLDS.forEach(w => {
+                const hasBadge = STATE.badges.includes(w.id);
+                const div = document.createElement('div');
+                div.className = `flex flex-col items-center p-3 rounded-2xl ${hasBadge ? 'bg-yellow-50 border-2 border-yellow-300' : 'bg-gray-100 opacity-60 filter grayscale'}`;
+                div.innerHTML = `<div class="text-4xl mb-1">${w.badge}</div><div class="font-bold text-xs text-center">${w.name}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function setDifficulty(diff) { STATE.difficulty = diff; saveData(); updateSettingsUI(); }
+        function updateSettingsUI() {
+            ['Mudah', 'Sederhana', 'Sukar'].forEach(d => {
+                const el = document.getElementById(`diff-${d.toLowerCase()}`);
+                if(el) el.className = `btn-3d btn-option w-full py-3 rounded-xl font-bold text-sm ${STATE.difficulty===d ? 'ring-2 ring-purple-400 bg-purple-50' : ''}`;
+            });
+        }
+
+        const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
+
+        function generateQuestions() {
+            let questions = [];
+            for(let i=0; i<10; i++) {
+                let type = shuffle([1, 2, 3, 4])[0];
+                let items = shuffle(IMAGE_BANK);
+                let correct = items[0], w2 = items[1], w3 = items[2], w4 = items[3];
+                let q = { type, answer: "", text: "", options: [], hint: "Pilih jawapan bergambar yang betul!" };
+
+                if(type === 1) {
+                    q.badge = "Teka Gambar";
+                    q.text = `Apakah objek ini?<br><span class="text-7xl mt-2 block animate-pop">${correct.e}</span>`;
+                    q.answer = correct.w;
+                    q.options = shuffle([correct.w, w2.w, w3.w, w4.w]);
+                } else if(type === 2) {
+                    q.badge = "Padan Kata";
+                    q.text = `Cari gambar yang sepadan dengan:<br><span class="text-2xl font-black text-indigo-600 mt-2 block">${correct.w}</span>`;
+                    q.answer = correct.e;
+                    q.options = shuffle([correct.e, w2.e, w3.e, w4.e]);
+                } else if(type === 3) {
+                    q.badge = "Ejaan Gambar";
+                    q.text = `Susun huruf bagi gambar ini:<br><span class="text-6xl mt-2 block">${correct.e}</span>`;
+                    q.answer = correct.w.toUpperCase();
+                    q.letters = shuffle(q.answer.split(''));
+                } else {
+                    q.badge = "Betul / Salah";
+                    let isTrue = Math.random() > 0.5;
+                    let shown = isTrue ? correct : w2;
+                    q.text = `Adakah ini gambar <b>${correct.w}</b>?<br><span class="text-7xl mt-2 block">${shown.e}</span>`;
+                    q.answer = isTrue ? "Betul" : "Salah";
+                    q.options = ["Betul", "Salah"];
+                }
+                questions.push(q);
+            }
+            return questions;
+        }
+
+        function startGame(level) {
+            currentLevel = level; lives = 3; score = 0; correctCount = 0; timeSeconds = 0; currentQIndex = 0;
+            gameQuestions = generateQuestions();
+            nav('game'); updateLivesUI();
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeSeconds++;
+                document.getElementById('game-timer').innerText = `${Math.floor(timeSeconds/60).toString().padStart(2,'0')}:${(timeSeconds%60).toString().padStart(2,'0')}`;
+            }, 1000);
+            loadQuestion();
+        }
+
+        function updateLivesUI() {
+            for(let i=1; i<=3; i++) {
+                const h = document.getElementById(`heart-${i}`);
+                if(i <= lives) { h.classList.remove('lost'); h.innerText = "❤️"; } 
+                else { h.classList.add('lost'); h.innerText = "🖤"; }
+            }
+        }
+
+        function loadQuestion() {
+            if(currentQIndex >= gameQuestions.length) return endLevel(true);
+            if(lives <= 0) return endLevel(false);
+
+            const q = gameQuestions[currentQIndex];
+            document.getElementById('game-level-display').innerText = `${currentWorld}-${currentLevel}`;
+            document.getElementById('game-progress').style.width = `${(currentQIndex / 10) * 100}%`;
+            document.getElementById('question-type-badge').innerText = q.badge;
+            document.getElementById('question-text').innerHTML = q.text;
+            document.getElementById('owl-hint').innerText = q.hint;
+
+            const content = document.getElementById('question-content');
+            content.innerHTML = ''; content.style.pointerEvents = "auto";
+
+            if (q.type !== 3) {
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-2 gap-3 w-full";
+                q.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-3d btn-option p-3 rounded-2xl font-bold text-lg text-center flex items-center justify-center";
+                    if(/[\u2700-\u27BF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD10-\uDDFF]/.test(opt)) btn.classList.add("text-4xl");
+                    btn.innerHTML = opt;
+                    btn.onclick = () => submitAnswer(opt, q.answer, btn);
+                    grid.appendChild(btn);
+                });
+                content.appendChild(grid);
+            } else {
+                let currentSelection = [];
+                const slotArea = document.createElement('div');
+                slotArea.className = "flex flex-wrap justify-center gap-1.5 mb-4 min-h-[3.5rem] w-full bg-blue-50/60 p-3 rounded-xl";
+                const tileArea = document.createElement('div');
+                tileArea.className = "flex flex-wrap justify-center gap-1.5";
+                const checkBtn = document.createElement('button');
+                checkBtn.className = "btn-3d btn-primary mt-4 px-6 py-2.5 rounded-xl font-bold text-sm hidden w-full";
+                checkBtn.innerText = "Semak Ejaan";
+
+                const updateTiles = () => {
+                    slotArea.innerHTML = '';
+                    currentSelection.forEach((item, idx) => {
+                        const s = document.createElement('div'); s.className = "tile bg-yellow-100 border-yellow-400"; s.innerText = item;
+                        s.onclick = () => { currentSelection.splice(idx, 1); updateTiles(); };
+                        slotArea.appendChild(s);
+                    });
+                    tileArea.innerHTML = '';
+                    let available = [...q.letters];
+                    currentSelection.forEach(sel => { const f = available.indexOf(sel); if(f > -1) available.splice(f, 1); });
+                    available.forEach(item => {
+                        const t = document.createElement('div'); t.className = "tile"; t.innerText = item;
+                        t.onclick = () => { currentSelection.push(item); updateTiles(); };
+                        tileArea.appendChild(t);
+                    });
+                    checkBtn.classList.toggle('hidden', currentSelection.length !== q.letters.length);
+                };
+                checkBtn.onclick = () => submitAnswer(currentSelection.join(''), q.answer, checkBtn);
+                updateTiles();
+                content.appendChild(slotArea); content.appendChild(tileArea); content.appendChild(checkBtn);
+            }
+        }
+
+        function submitAnswer(userAns, correctAns, btnElement) {
+            document.getElementById('question-content').style.pointerEvents = "none";
+            const isCorrect = userAns === correctAns;
+
+            if (isCorrect) {
+                if(btnElement) btnElement.classList.add('correct');
+                score += 10; correctCount++;
+                showFeedback(true, "Hebat!", "Jawapan tepat!");
+            } else {
+                if(btnElement) btnElement.classList.add('wrong');
+                lives--; updateLivesUI();
+                showFeedback(false, "Cuba Lagi!", `Jawapan betul:<br><span class="text-xl font-black text-green-600">${correctAns}</span>`);
+            }
+        }
+
+        function showFeedback(isCorrect, title, msg) {
+            const overlay = document.getElementById('feedback-overlay');
+            const box = document.getElementById('feedback-box');
+            overlay.classList.remove('hidden'); overlay.classList.add('flex');
+            setTimeout(() => box.classList.add('scale-100'), 10);
+
+            document.getElementById('feedback-icon').innerText = isCorrect ? "🌟" : "❌";
+            document.getElementById('feedback-title').innerText = title;
+            document.getElementById('feedback-msg').innerHTML = msg;
+
+            document.getElementById('feedback-btn').onclick = () => {
+                box.classList.remove('scale-100');
+                setTimeout(() => {
+                    overlay.classList.add('hidden'); overlay.classList.remove('flex');
+                    currentQIndex++; loadQuestion();
+                }, 150);
+            };
+        }
+
+        function endLevel(completed) {
+            clearInterval(timerInterval);
+            nav('endlevel');
+            const title = document.getElementById('end-status-title');
+            const btnNext = document.getElementById('btn-next-level');
+            
+            document.getElementById('gift-box-alert').classList.add('hidden');
+            document.getElementById('badge-alert').classList.add('hidden');
+
+            if(!completed) {
+                title.innerText = "Cuba Lagi!";
+                btnNext.innerText = "Main Semula 🔄"; btnNext.onclick = () => startGame(currentLevel);
+            } else {
+                title.innerText = "Tahniah!";
+                let starsEarned = correctCount >= 9 ? 3 : (correctCount >= 7 ? 2 : (correctCount >= 5 ? 1 : 0));
+                let finalScore = score + Math.max(0, 100 - timeSeconds);
+                if(finalScore > STATE.highestScore) STATE.highestScore = finalScore;
+                let coins = starsEarned * 10;
+                
+                const levelKey = `w${currentWorld}-l${currentLevel}`;
+                if(starsEarned > (STATE.stars[levelKey] || 0)) STATE.stars[levelKey] = starsEarned;
+                STATE.coins += coins;
+
+                if(currentLevel < 10) {
+                    if(STATE.unlockedLevels[currentWorld] === currentLevel && starsEarned > 0) STATE.unlockedLevels[currentWorld] = currentLevel + 1;
+                    btnNext.innerText = "Seterusnya ➡️"; btnNext.onclick = () => startGame(currentLevel + 1);
+                } else {
+                    if(!STATE.badges.includes(currentWorld) && starsEarned > 0) {
+                        STATE.badges.push(currentWorld);
+                        document.getElementById('badge-alert').classList.remove('hidden');
+                    }
+                    if(currentWorld < 5 && STATE.unlockedWorlds === currentWorld && starsEarned > 0) {
+                        STATE.unlockedWorlds++; STATE.unlockedLevels[currentWorld + 1] = 1;
+                    }
+                    btnNext.innerText = "Dunia Seterusnya"; btnNext.onclick = () => nav('worlds');
+                }
+
+                if(currentLevel % 5 === 0 && starsEarned > 0) { STATE.coins += 50; document.getElementById('gift-box-alert').classList.remove('hidden'); }
+
+                for(let i=1; i<=3; i++) {
+                    const s = document.getElementById(`star-${i}`);
+                    s.className = "text-5xl filter grayscale opacity-30";
+                    if(i <= starsEarned) {
+                        setTimeout(() => {
+                            s.classList.remove('grayscale', 'opacity-30');
+                            if(i === 3) fireConfetti();
+                        }, i * 200);
+                    }
+                }
+
+                document.getElementById('end-score').innerText = finalScore;
+                document.getElementById('end-coins').innerText = coins;
+                saveData();
+            }
+        }
+
+        function fireConfetti() {
+            try {
+                const canvas = document.getElementById('confetti-canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                let particles = [];
+                for(let i=0; i<60; i++) {
+                    particles.push({
+                        x: canvas.width/2, y: canvas.height/2, r: Math.random()*4+2,
+                        dx: Math.random()*16 - 8, dy: Math.random()*-12 - 4,
+                        color: ['#FFD1DC','#BBE1FA','#C8E6C9','#FFF1A0','#D4C4FB'][Math.floor(Math.random()*5)]
+                    });
+                }
+                function render() {
+                    if(particles.length === 0) return;
+                    ctx.clearRect(0,0,canvas.width,canvas.height);
+                    particles.forEach((p, idx) => {
+                        p.x += p.dx; p.y += p.dy; p.dy += 0.4;
+                        ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.r*2, p.r*2);
+                        if(p.y > canvas.height) particles.splice(idx,1);
+                    });
+                    if(particles.length > 0) requestAnimationFrame(render);
+                }
+                requestAnimationFrame(render);
+            } catch(e){}
+        }
+
+        window.onload = () => { loadData(); nav('menu'); };
+    </script>
+</body>
+</html>
+
+```
